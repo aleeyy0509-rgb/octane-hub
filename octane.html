@@ -1,0 +1,593 @@
+import React, { useState, useMemo } from 'react';
+// Note: If using icons, install lucide-react. Standard SVGs are integrated below for native support.
+
+// --- DUMMY DATA DATABASE ---
+const CAR_DATABASE = [
+  { id: '1', make: 'Porsche', model: '911 GT3 RS', year: 2024, type: 'Supercars', engine: '4.0L Flat-6', hp: 518, torque: '342 lb-ft', zeroToSixty: '3.0s', drivetrain: 'RWD', image: '🏎️', overview: 'The pinnacle of naturally aspirated track performance, featuring aggressive active aerodynamics and an screaming 9,000 RPM redline.' },
+  { id: '2', make: 'Nissan', model: 'GT-R R35 Nismo', year: 2023, type: 'JDM', engine: '3.8L Twin-Turbo V6', hp: 600, torque: '481 lb-ft', zeroToSixty: '2.5s', drivetrain: 'AWD', image: '🇯🇵', overview: 'Affectionately known as "Godzilla," this mechanical masterpiece utilizes advanced all-wheel drive to alter physics off the line.' },
+  { id: '3', make: 'Chevrolet', model: 'Corvette C8 Z06', year: 2024, type: 'Muscle', engine: '5.5L Flat-Plane Crank V8', hp: 670, torque: '460 lb-ft', zeroToSixty: '2.6s', drivetrain: 'RWD', image: '🇺🇸', overview: 'A mid-engined American supercar killer packing the highest-horsepower naturally aspirated production V8 in existence.' },
+  { id: '4', make: 'Tesla', model: 'Model S Plaid', year: 2024, type: 'EVs', engine: 'Tri-Motor Electric', hp: 1020, torque: '1,050 lb-ft', zeroToSixty: '1.99s', drivetrain: 'AWD', image: '⚡', overview: 'A luxury family sedan capable of hypercar-demolishing acceleration, setting benchmark metrics for electric powertrains.' },
+  { id: '5', make: 'Toyota', model: 'Supra MK4', year: 1994, type: 'JDM', engine: '3.0L Twin-Turbo I6 (2JZ-GTE)', hp: 320, torque: '315 lb-ft', zeroToSixty: '4.9s', drivetrain: 'RWD', image: '🔥', overview: 'An iconic legend of the tuner world, famous for an overbuilt inline-6 engine capable of handling massive boost modifications.' },
+  { id: '6', make: 'Ford', model: 'Mustang Shelby GT500', year: 2022, type: 'Muscle', engine: '5.2L Supercharged V8', hp: 760, torque: '625 lb-ft', zeroToSixty: '3.3s', drivetrain: 'RWD', image: '🐍', overview: 'The ultimate evolution of modern muscle, mating raw supercharged venom with track-focused chassis tuning.' },
+  { id: '7', make: 'Ferrari', model: 'SF90 Stradale', year: 2023, type: 'Supercars', engine: '4.0L Twin-Turbo V8 Hybrid', hp: 986, torque: '590 lb-ft', zeroToSixty: '2.4s', drivetrain: 'AWD', image: '🇮🇹', overview: 'An absolute technical tour de force blending twin-turbocharged internal combustion with three electric motors.' },
+  { id: '8', make: 'BMW', model: 'E30 M3', year: 1990, type: 'Classic', engine: '2.3L Inline-4 (S14)', hp: 192, torque: '170 lb-ft', zeroToSixty: '6.5s', drivetrain: 'RWD', image: '🏁', overview: 'Born from touring car racing homologation rules, delivering some of the purest steering feedback and balance ever engineered.' }
+];
+
+const CATEGORIES = ['All', 'Supercars', 'Muscle', 'JDM', 'Classic', 'EVs'];
+
+export default function OctaneHub() {
+  // --- STATE MANAGEMENT ---
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [activePage, setActivePage] = useState('dashboard'); // 'dashboard', 'car-types', 'data-engine'
+  
+  // App filters/selections
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCar, setSelectedCar] = useState(null); // Modal view
+  const [comparisonIds, setComparisonIds] = useState([]); // Array of max 2 IDs
+
+  // Auth Inputs
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  // Handle Logins
+  const handleLogin = (e) => {
+    if (e) e.preventDefault();
+    setLoggedIn(true);
+    setActivePage('dashboard');
+  };
+
+  // Handle Comparisons toggle
+  const toggleComparison = (id) => {
+    if (comparisonIds.includes(id)) {
+      setComparisonIds(comparisonIds.filter(item => item !== id));
+    } else {
+      if (comparisonIds.length >= 2) {
+        // Replace the second one
+        setComparisonIds([comparisonIds[0], id]);
+      } else {
+        setComparisonIds([...comparisonIds, id]);
+      }
+    }
+  };
+
+  // --- COMPONENT RENDERERS ---
+
+  // 1. LOGIN COMPONENT
+  if (!loggedIn) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 relative overflow-hidden text-slate-100 font-sans">
+        {/* Background Decorative Accents */}
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-amber-600 rounded-full blur-[120px] opacity-20 pointer-events-none"></div>
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-orange-600 rounded-full blur-[120px] opacity-20 pointer-events-none"></div>
+
+        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl backdrop-blur-md z-10">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center space-x-2 text-amber-500 mb-2">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-10 h-10 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span className="text-3xl font-black tracking-wider text-white">OCTANE<span className="text-amber-500">HUB</span></span>
+            </div>
+            <p className="text-slate-400 text-sm">The Ultimate Dashboard for Automotive Enthusiasts</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Email / Username</label>
+              <input 
+                type="text" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="driver@octane.com" 
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg px-4 py-3 text-slate-100 placeholder-slate-600 outline-none transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Password</label>
+              <input 
+                type="password" 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••" 
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-lg px-4 py-3 text-slate-100 placeholder-slate-600 outline-none transition"
+              />
+            </div>
+
+            <div className="flex flex-col gap-3 pt-2">
+              <button 
+                type="submit" 
+                className="w-full bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold py-3 px-4 rounded-lg transform hover:scale-[1.01] active:scale-[0.99] transition shadow-lg shadow-orange-950"
+              >
+                Sign In
+              </button>
+
+              <button 
+                type="button"
+                onClick={() => handleLogin()}
+                className="w-full bg-slate-800 hover:bg-slate-750 text-amber-400 font-medium py-3 px-4 rounded-lg border border-slate-750 transform hover:scale-[1.01] transition"
+              >
+                Bypass / Guest Garage Access
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // --- FILTER & SEARCH PROCESSING ---
+  const filteredCars = CAR_DATABASE.filter(car => {
+    const matchesCategory = selectedCategory === 'All' || car.type === selectedCategory;
+    const matchesSearch = `${car.make} ${car.model} ${car.engine}`.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const featuredCar = CAR_DATABASE[0]; // Porsche 911 GT3 RS
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col">
+      
+      {/* 2. PERSISTENT NAVIGATION BAR */}
+      <nav className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            
+            {/* Logo */}
+            <div className="flex items-center space-x-2 cursor-pointer" onClick={() => setActivePage('dashboard')}>
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span className="text-xl font-black tracking-widest text-white">OCTANE</span>
+            </div>
+
+            {/* Nav Menu Tabs */}
+            <div className="hidden md:flex space-x-1">
+              {[
+                { id: 'dashboard', label: 'Dashboard' },
+                { id: 'car-types', label: 'Car Types Explorer' },
+                { id: 'data-engine', label: 'Specs Engine' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => { setActivePage(tab.id); setSearchQuery(''); }}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition tracking-wide ${
+                    activePage === tab.id 
+                      ? 'bg-gradient-to-r from-orange-600/20 to-amber-500/10 text-amber-400 border border-amber-500/30' 
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Logout Action */}
+            <div>
+              <button 
+                onClick={() => setLoggedIn(false)}
+                className="bg-slate-800 hover:bg-red-950/40 hover:text-red-400 border border-slate-750 rounded-lg px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition"
+              >
+                Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* MOBILE NAV TRACKING (Quick bottom sheet shortcut row) */}
+      <div className="md:hidden bg-slate-900 border-b border-slate-800 flex justify-around py-2">
+        <button onClick={() => setActivePage('dashboard')} className={`text-xs p-2 ${activePage === 'dashboard' ? 'text-amber-500 font-bold' : 'text-slate-400'}`}>Dashboard</button>
+        <button onClick={() => setActivePage('car-types')} className={`text-xs p-2 ${activePage === 'car-types' ? 'text-amber-500 font-bold' : 'text-slate-400'}`}>Explorer</button>
+        <button onClick={() => setActivePage('data-engine')} className={`text-xs p-2 ${activePage === 'data-engine' ? 'text-amber-500 font-bold' : 'text-slate-400'}`}>Specs Table</button>
+      </div>
+
+      {/* --- CORE PAGE CONTAINER --- */}
+      <main className="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+        {/* ========================================================= */}
+        {/* PAGE 2: HOME DASHBOARD */}
+        {/* ========================================================= */}
+        {activePage === 'dashboard' && (
+          <div className="space-y-8 animate-fadeIn">
+            {/* Greeting Banner */}
+            <div className="p-6 md:p-8 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-orange-950/30 border border-slate-800 relative overflow-hidden">
+              <div className="absolute right-10 bottom-0 text-8xl select-none opacity-10 pointer-events-none">🏎️</div>
+              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-400">Gearhead!</span></h1>
+              <p className="text-slate-400 mt-2 text-sm md:text-base">The database is fully calibrated. Explore today\'s telemetry metrics and spec sheets.</p>
+            </div>
+
+            {/* Stats Analytics Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Total Models Tracked</div>
+                <div className="text-3xl font-black text-white mt-1">{CAR_DATABASE.length} Supercars</div>
+                <div className="text-xs text-emerald-400 mt-2 flex items-center">Live active updates</div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Most Searched Segment</div>
+                <div className="text-3xl font-black text-amber-500 mt-1">JDM / Classics</div>
+                <div className="text-xs text-slate-400 mt-2">Driven by 2JZ & Turbo configs</div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl">
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Top Acceleration Limit</div>
+                <div className="text-3xl font-black text-white mt-1">1.99s <span className="text-xs font-normal text-slate-400">(0-60 mph)</span></div>
+                <div className="text-xs text-orange-400 mt-2">Held by Tesla Plaid Engine</div>
+              </div>
+            </div>
+
+            {/* Featured Car of the Day */}
+            <div>
+              <h3 className="text-lg font-bold text-slate-300 mb-4 tracking-wide uppercase text-xs">Featured Machinery</h3>
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-3">
+                <div className="p-8 bg-gradient-to-br from-orange-600 to-amber-600 flex flex-col justify-center items-center text-6xl relative">
+                  <span>{featuredCar.image}</span>
+                  <span className="absolute bottom-2 right-4 text-xs font-black tracking-widest uppercase opacity-40 text-slate-900">HERO UNIT</span>
+                </div>
+                <div className="p-6 md:p-8 lg:col-span-2 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="bg-amber-500/10 border border-amber-500/30 text-amber-400 px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide">{featuredCar.type}</span>
+                      <span className="text-slate-400 text-sm font-semibold">{featuredCar.year}</span>
+                    </div>
+                    <h2 className="text-2xl md:text-3xl font-black text-white mt-2">{featuredCar.make} {featuredCar.model}</h2>
+                    <p className="text-slate-400 text-sm mt-2 leading-relaxed">{featuredCar.overview}</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-2 border-t border-slate-800 pt-4 bg-slate-950/40 p-3 rounded-lg">
+                    <div>
+                      <div className="text-[10px] uppercase font-bold text-slate-500">Engine</div>
+                      <div className="text-sm font-bold text-slate-200 truncate">{featuredCar.engine}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase font-bold text-slate-500">Output</div>
+                      <div className="text-sm font-bold text-amber-400">{featuredCar.hp} HP</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase font-bold text-slate-500">0-60 MPH</div>
+                      <div className="text-sm font-bold text-white">{featuredCar.zeroToSixty}</div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2">
+                    <button 
+                      onClick={() => setSelectedCar(featuredCar)}
+                      className="w-full sm:w-auto bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-200 text-xs uppercase font-bold tracking-wider py-2.5 px-5 rounded-lg transition"
+                    >
+                      Analyze Full Technical Telemetry
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Navigation Links */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div 
+                onClick={() => { setActivePage('car-types'); setSelectedCategory('All'); }}
+                className="bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/40 p-5 rounded-xl cursor-pointer group transition transform hover:-translate-y-0.5"
+              >
+                <div className="text-amber-500 font-bold text-lg group-hover:text-amber-400 flex items-center">
+                  Explore Car Types Grid &rarr;
+                </div>
+                <p className="text-slate-400 text-xs mt-1">Filter machinery catalogs across Supercars, Muscle layouts, JDM imports, and pure electric beasts.</p>
+              </div>
+              <div 
+                onClick={() => setActivePage('data-engine')}
+                className="bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-orange-500/40 p-5 rounded-xl cursor-pointer group transition transform hover:-translate-y-0.5"
+              >
+                <div className="text-orange-500 font-bold text-lg group-hover:text-orange-400 flex items-center">
+                  Launch Specs Engine Room &rarr;
+                </div>
+                <p className="text-slate-400 text-xs mt-1">Cross-examine dynamic tables, search targeted architectures, and compare head-to-head dynamics.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* PAGE 3: CAR TYPES EXPLORER */}
+        {/* ========================================================= */}
+        {activePage === 'car-types' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div>
+              <h1 className="text-2xl font-black tracking-tight text-white">Car Types Segment Filter</h1>
+              <p className="text-slate-400 text-xs mt-1">Select an active segment filter pill below to narrow down mechanical frameworks instantly.</p>
+            </div>
+
+            {/* Categories Pills Row */}
+            <div className="flex flex-wrap gap-2 pb-2 border-b border-slate-850">
+              {CATEGORIES.map(category => (
+                <button
+                  key={category}
+                  onClick={() => setSelectedCategory(category)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition ${
+                    selectedCategory === category
+                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-md shadow-orange-950'
+                      : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-slate-800'
+                  }`}
+                >
+                  {category} {category === 'All' ? `(${CAR_DATABASE.length})` : `(${CAR_DATABASE.filter(c => c.type === category).length})`}
+                </button>
+              ))}
+            </div>
+
+            {/* Filtered Grid Display */}
+            {filteredCars.length === 0 ? (
+              <div className="p-12 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-xl">No platforms matched the selected segment filter criteria.</div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredCars.map(car => (
+                  <div 
+                    key={car.id} 
+                    className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl overflow-hidden flex flex-col justify-between shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition duration-200"
+                  >
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono text-slate-500">{car.year}</span>
+                        <span className="bg-slate-950 border border-slate-800 text-amber-400 px-2 py-0.5 rounded text-[10px] font-bold uppercase">{car.type}</span>
+                      </div>
+                      <div>
+                        <h4 className="text-xl font-bold text-white tracking-tight">{car.make} {car.model}</h4>
+                        <p className="text-slate-400 text-xs mt-1.5 line-clamp-2 leading-relaxed">{car.overview}</p>
+                      </div>
+                    </div>
+
+                    <div className="px-5 py-3 bg-slate-950/60 border-t border-slate-850 flex items-center justify-between">
+                      <div className="text-xs">
+                        <span className="text-slate-500">Engine:</span> <span className="font-mono text-slate-300 font-medium">{car.engine}</span>
+                      </div>
+                      <button 
+                        onClick={() => setSelectedCar(car)}
+                        className="text-amber-500 hover:text-amber-400 font-bold text-xs uppercase tracking-wider flex items-center space-x-1"
+                      >
+                        <span>Specs</span> <span>&rarr;</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* PAGE 4: DATA SPECS ENGINE */}
+        {/* ========================================================= */}
+        {activePage === 'data-engine' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div>
+              <h1 className="text-2xl font-black tracking-tight text-white">Central Spec Analytics Engine</h1>
+              <p className="text-slate-400 text-xs mt-1">Query high-output powertrains. Check up to 2 items simultaneously to activate head-to-head calculations.</p>
+            </div>
+
+            {/* Controls Bar: Search & Filter indicators */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 relative">
+                <input 
+                  type="text"
+                  placeholder="Query make, model, or engine layouts (e.g. V8, 2JZ, Porsche)..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 focus:border-amber-500 rounded-lg px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition"
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} className="absolute right-3 top-2.5 text-xs font-semibold text-slate-500 hover:text-slate-300">Clear</button>
+                )}
+              </div>
+              <div>
+                <select 
+                  value={selectedCategory} 
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2.5 text-sm text-slate-300 font-medium outline-none"
+                >
+                  {CATEGORIES.map(cat => (
+                    <option key={cat} value={cat}>{cat === 'All' ? 'All Classes' : cat}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* HEAD-TO-HEAD COMPARISON MODULE BOX */}
+            {comparisonIds.length > 0 && (
+              <div className="bg-slate-900 border-2 border-dashed border-amber-500/30 rounded-xl p-4 md:p-5 bg-gradient-to-br from-slate-900 to-amber-950/10">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-4">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <h3 className="text-xs uppercase font-black tracking-widest text-amber-400">Head-to-Head Comparison Core</h3>
+                  </div>
+                  <button 
+                    onClick={() => setComparisonIds([])}
+                    className="text-[10px] uppercase bg-slate-800 text-slate-400 px-2 py-1 rounded hover:bg-slate-750 font-bold"
+                  >
+                    Clear Comparison
+                  </button>
+                </div>
+
+                {comparisonIds.length === 1 ? (
+                  <p className="text-xs text-slate-400 italic">Select one additional platform model using the checkboxes below to run differential diagnostics.</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+                    {(() => {
+                      const carA = CAR_DATABASE.find(c => c.id === comparisonIds[0]);
+                      const carB = CAR_DATABASE.find(c => c.id === comparisonIds[1]);
+                      return (
+                        <>
+                          {/* Unit A Spec list */}
+                          <div className="bg-slate-950 p-3 rounded-lg border border-slate-800/80">
+                            <div className="font-bold text-amber-500 mb-2 border-b border-slate-900 pb-1 text-sm">{carA.make} {carA.model}</div>
+                            <div className="space-y-1 text-slate-400">
+                              <div><span className="text-slate-600">Engine Layout:</span> {carA.engine}</div>
+                              <div><span className="text-slate-600">Output Metric:</span> <span className="text-white font-bold">{carA.hp} HP</span></div>
+                              <div><span className="text-slate-600">Torque Capacity:</span> {carA.torque}</div>
+                              <div><span className="text-slate-600">Velocity Bound:</span> <span className="text-orange-400 font-bold">{carA.zeroToSixty} (0-60)</span></div>
+                              <div><span className="text-slate-600">Drivetrain:</span> {carA.drivetrain}</div>
+                            </div>
+                          </div>
+
+                          {/* Unit B Spec list */}
+                          <div className="bg-slate-950 p-3 rounded-lg border border-slate-800/80">
+                            <div className="font-bold text-orange-500 mb-2 border-b border-slate-900 pb-1 text-sm">{carB.make} {carB.model}</div>
+                            <div className="space-y-1 text-slate-400">
+                              <div><span className="text-slate-600">Engine Layout:</span> {carB.engine}</div>
+                              <div><span className="text-slate-600">Output Metric:</span> <span className="text-white font-bold">{carB.hp} HP</span></div>
+                              <div><span className="text-slate-600">Torque Capacity:</span> {carB.torque}</div>
+                              <div><span className="text-slate-600">Velocity Bound:</span> <span className="text-orange-400 font-bold">{carB.zeroToSixty} (0-60)</span></div>
+                              <div><span className="text-slate-600">Drivetrain:</span> {carB.drivetrain}</div>
+                            </div>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Interactive Responsive Spec Data Table */}
+            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-950 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                      <th className="py-3 px-4 text-center w-12">Compare</th>
+                      <th className="py-3 px-4">Brand / Model</th>
+                      <th className="py-3 px-4">Engine Type</th>
+                      <th className="py-3 px-4 text-right">Horsepower</th>
+                      <th className="py-3 px-4 text-right">Torque</th>
+                      <th className="py-3 px-4 text-right">0-60 MPH</th>
+                      <th className="py-3 px-4 text-center">Drivetrain</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-850 text-sm">
+                    {filteredCars.map((car, index) => {
+                      const isChecked = comparisonIds.includes(car.id);
+                      return (
+                        <tr 
+                          key={car.id} 
+                          className={`hover:bg-slate-850/40 transition cursor-pointer ${isChecked ? 'bg-amber-950/10' : ''}`}
+                          onClick={() => setSelectedCar(car)}
+                        >
+                          {/* Compare Box Cell */}
+                          <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                            <input 
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleComparison(car.id)}
+                              className="w-4 h-4 rounded border-slate-800 bg-slate-950 text-orange-600 accent-orange-500 focus:ring-0"
+                            />
+                          </td>
+                          {/* Brand/Model */}
+                          <td className="py-3.5 px-4 font-bold text-white">
+                            <span className="text-xs font-normal text-slate-500 mr-2">{car.year}</span>
+                            {car.make} <span className="text-slate-300 font-medium">{car.model}</span>
+                          </td>
+                          {/* Engine Type */}
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-400">{car.engine}</td>
+                          {/* HP */}
+                          <td className="py-3.5 px-4 text-right font-bold text-amber-400 font-mono">{car.hp} hp</td>
+                          {/* Torque */}
+                          <td className="py-3.5 px-4 text-right text-slate-300 font-mono text-xs">{car.torque}</td>
+                          {/* 0-60 */}
+                          <td className="py-3.5 px-4 text-right font-bold text-white font-mono">{car.zeroToSixty}</td>
+                          {/* Drivetrain */}
+                          <td className="py-3.5 px-4 text-center">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-black font-mono ${
+                              car.drivetrain === 'AWD' ? 'bg-blue-950 text-blue-400 border border-blue-900/40' : 'bg-red-950 text-red-400 border border-red-900/40'
+                            }`}>
+                              {car.drivetrain}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {filteredCars.length === 0 && (
+                <div className="py-12 text-center text-slate-500 text-xs uppercase font-bold tracking-wide">No performance nodes located matching parameters.</div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* --- FOOTER BANNER --- */}
+      <footer className="bg-slate-950 border-t border-slate-900 py-6 text-center text-xs text-slate-600">
+        &copy; 2026 Octane Hub Labs Inc. All specifications are mock data nodes for conceptual UI display.
+      </footer>
+
+      {/* ========================================================= */}
+      {/* GLOBAL DETAILED SPEC SHEET MODAL */}
+      {/* ========================================================= */}
+      {selectedCar && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl transform scale-100 transition">
+            
+            {/* Modal Hero Header */}
+            <div className="p-6 bg-gradient-to-br from-orange-600 to-amber-600 relative text-center">
+              <button 
+                onClick={() => setSelectedCar(null)}
+                className="absolute top-4 right-4 text-slate-900 bg-white/20 hover:bg-white/30 transition rounded-full p-1.5 w-7 h-7 flex items-center justify-center font-bold text-sm"
+              >
+                ✕
+              </button>
+              <div className="text-5xl mb-2">{selectedCar.image}</div>
+              <span className="bg-slate-950/40 text-white border border-white/20 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest">{selectedCar.type} Platform</span>
+              <h3 className="text-2xl font-black text-white mt-1">{selectedCar.make} {selectedCar.model}</h3>
+              <p className="text-orange-100 text-xs mt-1 font-mono">Production Model Year: {selectedCar.year}</p>
+            </div>
+
+            {/* Modal Content Summary */}
+            <div className="p-6 space-y-4">
+              <div>
+                <h4 className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Historical Diagnostics Profile</h4>
+                <p className="text-slate-300 text-xs mt-1 leading-relaxed font-sans">{selectedCar.overview}</p>
+              </div>
+
+              <div className="border-t border-slate-800 pt-3">
+                <h4 className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-2">Engine Architecture Telemetry</h4>
+                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                  <div className="bg-slate-950 p-2.5 rounded border border-slate-850">
+                    <span className="text-slate-600 block text-[9px] uppercase font-bold">Engine Layout</span>
+                    <span className="text-slate-200 font-medium">{selectedCar.engine}</span>
+                  </div>
+                  <div className="bg-slate-950 p-2.5 rounded border border-slate-850">
+                    <span className="text-slate-600 block text-[9px] uppercase font-bold">Total Horsepower</span>
+                    <span className="text-amber-400 font-bold">{selectedCar.hp} HP</span>
+                  </div>
+                  <div className="bg-slate-950 p-2.5 rounded border border-slate-850">
+                    <span className="text-slate-600 block text-[9px] uppercase font-bold">Torque Metric</span>
+                    <span className="text-slate-200">{selectedCar.torque}</span>
+                  </div>
+                  <div className="bg-slate-950 p-2.5 rounded border border-slate-850">
+                    <span className="text-slate-600 block text-[9px] uppercase font-bold">0 to 60 MPH</span>
+                    <span className="text-emerald-400 font-bold">{selectedCar.zeroToSixty}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button 
+                  onClick={() => {
+                    toggleComparison(selectedCar.id);
+                    setSelectedCar(null);
+                    setActivePage('data-engine');
+                  }}
+                  className="flex-grow bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs uppercase font-bold tracking-wider py-2 rounded-lg border border-slate-700 transition"
+                >
+                  {comparisonIds.includes(selectedCar.id) ? 'Remove from Comparison' : 'Queue to Comparison Engine'}
+                </button>
+                <button 
+                  onClick={() => setSelectedCar(null)}
+                  className="bg-slate-950 text-slate-400 hover:text-slate-300 text-xs uppercase font-bold tracking-wider px-4 py-2 rounded-lg transition"
+                >
+                  Close Panel
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
